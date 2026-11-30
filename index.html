@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" id="themeColor" content="#e7ece4">
 <meta name="apple-mobile-web-app-title" content="Field Notes">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
@@ -124,10 +125,17 @@ button:focus-visible,input:focus-visible,#title:focus-visible{outline:3px solid 
     dark:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'};
   var CH='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
   function theme(){ try{ var v=JSON.parse(localStorage.getItem('ft.theme')); return v==='light'||v==='dark'?v:'auto'; }catch(e){ return 'auto'; } }
+  // iOS fills the strip behind the clock with the page background and blurs it into the bar.
+  // Paint that strip the bar's own color so there's no fade (Eric, 2026-11-30).
+  function syncTop(){ var app=document.getElementById('app'), bar=document.getElementById('bar'), r=document.documentElement, m=document.getElementById('themeColor');
+    if(!app||!bar||getComputedStyle(app).display==='none'){ r.style.background=''; document.body.style.background=''; if(m) m.content=getComputedStyle(document.body).backgroundColor; return; }
+    var c=getComputedStyle(bar).backgroundColor; r.style.background=c; document.body.style.background=c; if(m) m.content=c; }
+  if(window.matchMedia){ var dq=matchMedia('(prefers-color-scheme: dark)'); if(dq.addEventListener) dq.addEventListener('change',function(){ setTimeout(syncTop,0); }); }
   function setTheme(t){
     try{ localStorage.setItem('ft.theme',JSON.stringify(t)); if(t==='auto') localStorage.removeItem('twoWeeksReady.v1.theme'); else localStorage.setItem('twoWeeksReady.v1.theme',t); }catch(e){}
     if(t==='auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme',t);
     document.getElementById('themeBtn').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+TI[t]+'</svg>';
+    syncTop();
   }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 
@@ -270,7 +278,7 @@ button:focus-visible,input:focus-visible,#title:focus-visible{outline:3px solid 
     var en=stack[stack.length-1], p=pages[en.n], home=en.n==='home';
     var prev=stack[stack.length-2], back=document.getElementById('back');
     back.hidden=!prev; if(prev){ var l=prev.n==='home'?'Home':titleOf(prev); if(l.length>12) l='Back'; document.getElementById('backLbl').textContent=l; back.setAttribute('aria-label','Back to '+l); }
-    var barEl=document.getElementById('bar'); if(!home&&p.accent){ barEl.classList.add('tinted'); barEl.style.setProperty('--pa',p.accent); } else barEl.classList.remove('tinted');
+    var barEl=document.getElementById('bar'); if(!home&&p.accent){ barEl.classList.add('tinted'); barEl.style.setProperty('--pa',p.accent); } else barEl.classList.remove('tinted'); syncTop();
     var t=document.getElementById('title'); t.textContent=titleOf(en); t.setAttribute('aria-label', home?'Field Notes':titleOf(en)+'. Go to Home');
     [].forEach.call(document.querySelectorAll('#tabs button'),function(b){ var k=b.getAttribute('data-tab'); b.classList.toggle('on',(k==='home'&&home)||(k==='kit'&&!!KITS[en.n])); });
     stampChip(); history.replaceState(null,'','#'+en.n+(en.sec?'/'+en.sec:''));
